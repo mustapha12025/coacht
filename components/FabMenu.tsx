@@ -1,4 +1,4 @@
-import { X, Sparkles, Mic, Camera, Plus, ChevronRight, MessageSquare } from "lucide-react";
+import { X, Sparkles, Mic, Camera, Plus, ChevronRight, MessageSquare, Dumbbell } from "lucide-react";
 
 interface FabMenuProps {
     onClose: () => void;
@@ -23,32 +23,15 @@ export default function FabMenu({ onClose, onMealSelect }: FabMenuProps) {
                 {/* Action Buttons */}
                 <div className="space-y-3 mt-4">
 
-                    {/* Chat with Coach (Primary) */}
+                    {/* Snap Food (Camera) */}
                     <button
-                        onClick={() => { onClose(); /* Trigger Chat */ }}
-                        className="w-full h-20 bg-[#D0FD3E] rounded-[20px] flex items-center justify-between px-5 hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-[#D0FD3E]/20"
-                    >
-                        <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 rounded-full bg-black/10 flex items-center justify-center">
-                                <MessageSquare className="text-black" size={24} />
-                            </div>
-                            <div className="flex flex-col items-start">
-                                <span className="text-lg font-bold text-black">Chat with Coach</span>
-                                <span className="text-xs font-medium text-black/60">Ask anything...</span>
-                            </div>
-                        </div>
-                        <ChevronRight className="text-black/40" size={24} />
-                    </button>
-
-                    {/* Snap Photo */}
-                    <button
-                        onClick={() => onMealSelect('chicken')} // Simulator
+                        onClick={() => onMealSelect('snap_food')}
                         className="w-full h-16 bg-zinc-800/80 rounded-[20px] flex items-center justify-between px-5 hover:bg-zinc-800 transition-colors"
                     >
                         <div className="flex items-center gap-4">
                             <Camera className="text-blue-400" size={24} />
                             <div className="flex flex-col items-start">
-                                <span className="text-lg font-semibold text-white">Snap Photo</span>
+                                <span className="text-lg font-semibold text-white">Snap Food</span>
                                 <span className="text-xs text-zinc-400">Log via camera</span>
                             </div>
                         </div>
@@ -57,7 +40,7 @@ export default function FabMenu({ onClose, onMealSelect }: FabMenuProps) {
 
                     {/* Voice Log */}
                     <button
-                        onClick={() => onMealSelect('burger')} // Simulator
+                        onClick={() => onMealSelect('voice_log')}
                         className="w-full h-16 bg-zinc-800/80 rounded-[20px] flex items-center justify-between px-5 hover:bg-zinc-800 transition-colors"
                     >
                         <div className="flex items-center gap-4">
@@ -65,6 +48,21 @@ export default function FabMenu({ onClose, onMealSelect }: FabMenuProps) {
                             <div className="flex flex-col items-start">
                                 <span className="text-lg font-semibold text-white">Voice Log</span>
                                 <span className="text-xs text-zinc-400">Speak your meal</span>
+                            </div>
+                        </div>
+                        <ChevronRight className="text-zinc-500" size={24} />
+                    </button>
+
+                    {/* Log Workout */}
+                    <button
+                        onClick={() => onMealSelect('log_workout')}
+                        className="w-full h-16 bg-zinc-800/80 rounded-[20px] flex items-center justify-between px-5 hover:bg-zinc-800 transition-colors"
+                    >
+                        <div className="flex items-center gap-4">
+                            <Dumbbell className="text-[#D0FD3E]" size={24} />
+                            <div className="flex flex-col items-start">
+                                <span className="text-lg font-semibold text-white">Log Workout</span>
+                                <span className="text-xs text-zinc-400">Manual entry</span>
                             </div>
                         </div>
                         <ChevronRight className="text-zinc-500" size={24} />

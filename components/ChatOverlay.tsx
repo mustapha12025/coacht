@@ -6,6 +6,7 @@ import { useState, useRef, useEffect } from "react";
 
 interface ChatOverlayProps {
     onClose: () => void;
+    initialMessage?: string;
 }
 
 interface MealWidgetData {
@@ -22,13 +23,13 @@ interface Message {
     widget?: MealWidgetData;
 }
 
-export default function ChatOverlay({ onClose }: ChatOverlayProps) {
+export default function ChatOverlay({ onClose, initialMessage }: ChatOverlayProps) {
     const [inputValue, setInputValue] = useState("");
     const [messages, setMessages] = useState<Message[]>([
         {
             id: '1',
             role: 'ai',
-            text: 'Hello! I am Coach AI. Tell me what you have in your fridge or how you are feeling today?'
+            text: initialMessage || 'Hello! I am Coach AI. Tell me what you have in your fridge or how you are feeling today?'
         }
     ]);
     const [isTyping, setIsTyping] = useState(false);
@@ -118,7 +119,7 @@ export default function ChatOverlay({ onClose }: ChatOverlayProps) {
                 animate={{ y: 0 }}
                 exit={{ y: "100%" }}
                 transition={{ type: "spring", damping: 25, stiffness: 300 }}
-                className="w-full max-w-[430px] h-[60vh] bg-[#121212] rounded-t-[32px] flex flex-col relative overflow-hidden shadow-2xl z-10"
+                className="w-full max-w-[430px] h-[75vh] bg-[#121212] rounded-t-[32px] flex flex-col relative overflow-hidden shadow-2xl z-10"
             >
                 {/* Drag Handle */}
                 <div className="w-full flex justify-center pt-4 pb-2 shrink-0" onClick={onClose /* allow clicking handle to close logic optionally, or just visual */}>

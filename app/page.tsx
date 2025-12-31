@@ -145,10 +145,28 @@ export default function Home() {
 
   const handleFabMealSelect = (mealId: string) => {
     setIsFabMenuOpen(false);
+
+    if (mealId === 'log_workout') {
+      setIsWorkoutModalOpen(true);
+      return;
+    }
+    if (mealId === 'snap_food') {
+      setToast({ message: "Camera active...", visible: true });
+      setTimeout(() => setToast({ message: '', visible: false }), 2000);
+      return;
+    }
+    if (mealId === 'voice_log') {
+      setToast({ message: "Listening...", visible: true });
+      setTimeout(() => setToast({ message: '', visible: false }), 2000);
+      return;
+    }
+
     // Use fallback if ID not found
     const data = MOCK_INSIGHT_DATA[mealId] || MOCK_INSIGHT_DATA['default'];
     setSelectedMealData(data);
   };
+
+  const INSIGHT_MESSAGE = "Let's stick to low sugar tonight for a better tomorrow! 🌿";
 
   const handleSlotClick = () => {
     setSelectedMealData(MOCK_INSIGHT_DATA['chicken']);
@@ -233,7 +251,7 @@ export default function Home() {
 
         {/* Alerts & Insights */}
         <section onClick={() => setIsChatOpen(true)} className="cursor-pointer active:scale-[0.99] transition-transform">
-          <InsightCard />
+          <InsightCard message={INSIGHT_MESSAGE} />
         </section>
 
         {/* Daily Workout (Dynamic) */}
@@ -350,7 +368,7 @@ export default function Home() {
       </AnimatePresence>
 
       {/* Overlays */}
-      {isChatOpen && <ChatOverlay onClose={() => setIsChatOpen(false)} />}
+      {isChatOpen && <ChatOverlay onClose={() => setIsChatOpen(false)} initialMessage={INSIGHT_MESSAGE} />}
 
       {isFabMenuOpen && (
         <FabMenu
