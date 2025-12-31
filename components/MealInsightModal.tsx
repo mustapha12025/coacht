@@ -1,73 +1,82 @@
 "use client";
 
-import { X, Minus, Plus, AlertTriangle, Scale, Weight, ArrowRight } from "lucide-react";
+import { X, Minus, Plus, ChevronRight, Check } from "lucide-react";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useUser } from "@/context/UserContext";
 
-// Data Types
-export interface Ingredient {
-    name: string;
-    weight: number; // in grams
-    calPer100g: number;
-}
-
-export interface MealData {
+// Interface compatible with Meal DB and legacy MealData
+interface ModalMealData {
     id: string;
     name: string;
     image: string;
-    ingredients: Ingredient[];
-    hasBreadRisk?: boolean; // Optional for mock data
+    calories: number; // Base calories per standard unit
+    unitType?: 'piece' | 'serving' | 'bowl' | 'plate';
+    macros?: { p: number; c: number; f: number };
+    ingredients?: { name: string; weight: number }[];
+    hasBreadRisk?: boolean;
 }
 
 interface MealInsightModalProps {
-    data: MealData;
+    data: ModalMealData | any;
     onClose: () => void;
 }
 
 export default function MealInsightModal({ data, onClose }: MealInsightModalProps) {
-    // Mode State
-    const [inputMode, setInputMode] = useState<'visual' | 'precise'>('visual');
+    const { logFood } = useUser();
+    const [activeTab, setActiveTab] = useState<'overview' | 'ingredients'>('overview');
 
-    // Visual Mode State
-    const [portionSize, setPortionSize] = useState<0.75 | 1 | 1.5>(1);
+    // Portion State
+    const [isPrecise, setIsPrecise] = useState(false);
+    const [pieceCount, setPieceCount] = useState(1);
+    const [bowlSize, setBowlSize] = useState<0.75 | 1 | 1.5>(1);
+    const [customGrams, setCustomGrams] = useState(0); // Set on init
     const [withBread, setWithBread] = useState(false);
 
-    // Precise Mode State (Ingredients)
-    const [ingredients, setIngredients] = useState<Ingredient[]>(data.ingredients);
+    // Normalize Data
+    const unitType = data.unitType || 'plate';
+    const baseCalories = data.calories || data.defaultCalPerUnit || 300;
+    const baseP = data.macros?.p || 20;
+    const baseC = data.macros?.c || 30;
+    const baseF = data.macros?.f || 10;
+    const ingredients = data.ingredients || [
+        { name: "Main Ingredient", weight: 150 },
+        { name: "Side Veggies", weight: 80 },
+        { name: "Sauce/Oil", weight: 20 }
+    ];
 
-    const [totalCalories, setTotalCalories] = useState(0);
+    // Calculate Base Weight (to allow per-gram math)
+    const baseWeight = ingredients.reduce((sum: number, i: any) => sum + i.weight, 0) || 250;
 
-    // Calculate Calories based on Mode
+    // Init customGrams
     useEffect(() => {
-        // Base Calories from default ingredients
-        const baseCalories = data.ingredients.reduce((acc, ing) => {
-            return acc + (ing.weight / 100) * ing.calPer100g;
-        }, 0);
+        setCustomGrams(baseWeight);
+    }, [baseWeight]);
 
-        if (inputMode === 'visual') {
-            let cals = baseCalories * portionSize;
-            if (withBread) cals += 150;
-            setTotalCalories(Math.round(cals));
-        } else {
-            // Precise Mode: Sum current ingredients
-            const preciseTotal = ingredients.reduce((acc, ing) => {
-                return acc + (ing.weight / 100) * ing.calPer100g;
-            }, 0);
-            setTotalCalories(Math.round(preciseTotal));
-        }
-    }, [inputMode, portionSize, withBread, ingredients, data.ingredients]);
+    // Calculate Totals
+    let multiplier = 1;
+    if (isPrecise) {
+        multiplier = customGrams / baseWeight;
+    } else {
+        if (unitType === 'piece') multiplier = pieceCount;
+        else multiplier = bowlSize;
+    }
 
-    // Handle weight change (Precise Mode)
-    const updateIngredientWeight = (index: number, change: number) => {
-        const newIngredients = [...ingredients];
-        const newWeight = Math.max(0, newIngredients[index].weight + change);
-        newIngredients[index].weight = newWeight;
-        setIngredients(newIngredients);
+    let totalCalories = Math.round(baseCalories * multiplier);
+    if (withBread) totalCalories += 150;
+
+    const totalP = Math.round(baseP * multiplier);
+    const totalC = Math.round(baseC * multiplier) + (withBread ? 30 : 0);
+    const totalF = Math.round(baseF * multiplier) + (withBread ? 1 : 0);
+
+    // Mock Prep Text
+    const prepText = "Typical preparation involves mixing the main ingredients and cooking over medium heat. Adjust spices to taste for optimal flavor. Serve hot with a side of fresh herbs.";
+    const prepSteps = prepText.split('. ').filter(s => s.trim().length > 0);
+
+    const handleLog = () => {
+        logFood(totalCalories);
+        onClose();
     };
-
-    // Determine Impact Level
-    const impactLevel = Math.min(100, (totalCalories / 800) * 100);
-    const isHighImpact = totalCalories > 600;
 
     return (
         <div className="fixed inset-0 z-[70] flex items-end justify-center md:items-center">
@@ -83,178 +92,227 @@ export default function MealInsightModal({ data, onClose }: MealInsightModalProp
                 animate={{ y: 0 }}
                 exit={{ y: "100%" }}
                 transition={{ type: "spring", damping: 25, stiffness: 300 }}
-                className="relative w-full max-w-[430px] bg-[#1C1C1E] rounded-t-[32px] md:rounded-[32px] overflow-hidden max-h-[90vh] flex flex-col shadow-2xl"
+                className="relative w-full max-w-[430px] bg-[#1C1C1E] rounded-t-[32px] md:rounded-[32px] overflow-hidden max-h-[92vh] flex flex-col shadow-2xl"
             >
 
-                {/* Header Image */}
-                <div className="relative h-64 w-full shrink-0">
+                {/* 1. HERO HEADER */}
+                <div className="relative h-72 w-full shrink-0">
                     <img
                         src={data.image}
                         alt={data.name}
                         className="w-full h-full object-cover"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#1C1C1E] via-transparent to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#1C1C1E] via-[#1C1C1E]/50 to-transparent" />
 
                     <button
                         onClick={onClose}
-                        className="absolute top-4 right-4 w-8 h-8 rounded-full bg-black/50 backdrop-blur-md flex items-center justify-center text-white hover:bg-black/70 transition-colors"
+                        className="absolute top-4 right-4 w-10 h-10 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-white hover:bg-black/60 transition-colors z-10"
                     >
-                        <X size={18} />
+                        <X size={20} />
                     </button>
 
-                    {/* Title Overlay */}
-                    <div className="absolute bottom-4 left-6 right-6">
-                        <h2 className="text-3xl font-bold text-white drop-shadow-md">{data.name}</h2>
+                    <div className="absolute bottom-6 left-6 right-6">
+                        <span className="text-[#D0FD3E] font-bold text-xs uppercase tracking-wider mb-2 block">Smart Log</span>
+                        <h2 className="text-3xl font-bold text-white leading-tight mb-3">{data.name}</h2>
+
+                        {/* New Macro Info Row */}
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-medium text-gray-300">
+                            <div className="flex items-center gap-1.5">
+                                <div className="w-2 h-2 rounded-full bg-blue-500" />
+                                <span>{totalP}g Protein</span>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                                <div className="w-2 h-2 rounded-full bg-yellow-500" />
+                                <span>{totalC}g Carbs</span>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                                <div className="w-2 h-2 rounded-full bg-pink-500" />
+                                <span>{totalF}g Fat</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                {/* Scrollable Body */}
-                <div className="flex-1 overflow-y-auto p-6 pt-2 space-y-8 no-scrollbar">
+                {/* 2. TABS ROW */}
+                <div className="px-6 pb-2 shrink-0">
+                    <div className="flex p-1 bg-[#2C2C2E] rounded-xl">
+                        <button
+                            onClick={() => setActiveTab('overview')}
+                            className={`flex-1 py-2.5 rounded-lg text-sm font-bold transition-all ${activeTab === 'overview' ? 'bg-[#3A3A3C] text-white shadow-sm' : 'text-gray-500 hover:text-gray-300'}`}
+                        >
+                            Overview
+                        </button>
+                        <button
+                            onClick={() => setActiveTab('ingredients')}
+                            className={`flex-1 py-2.5 rounded-lg text-sm font-bold transition-all ${activeTab === 'ingredients' ? 'bg-[#3A3A3C] text-white shadow-sm' : 'text-gray-500 hover:text-gray-300'}`}
+                        >
+                            Ingredients
+                        </button>
+                    </div>
+                </div>
 
-                    {/* Health Score */}
-                    <div className="space-y-3">
-                        <h3 className="text-white font-bold text-sm tracking-wide">HEALTH SCORE</h3>
-                        <div className="flex justify-between text-xs font-bold uppercase tracking-wider text-gray-500">
-                            <span>Unhealthy</span>
-                            <span>Optimal</span>
-                        </div>
-                        <div className="relative h-2 bg-gray-800 rounded-full overflow-hidden">
-                            <div className="absolute inset-0 bg-gradient-to-r from-red-500 via-yellow-500 to-green-500" />
-                        </div>
-                        {/* Indicator Position */}
-                        <div className="relative h-4 mt-[-14px]">
+                {/* 3. CONTENT AREA */}
+                <div className="flex-1 overflow-y-auto p-6 space-y-8">
+                    <AnimatePresence mode="wait">
+
+                        {/* OVERVIEW TAB */}
+                        {activeTab === 'overview' && (
                             <motion.div
-                                animate={{ left: `${impactLevel}%` }}
-                                className="absolute w-4 h-4 bg-white border-2 border-[#1C1C1E] rounded-full shadow-lg transform -translate-x-1/2"
-                            />
-                        </div>
-
-                        {isHighImpact ? (
-                            <div className="flex items-center gap-2 text-red-400">
-                                <AlertTriangle size={16} />
-                                <span className="text-sm font-bold">High Impact Meal</span>
-                            </div>
-                        ) : (
-                            <div className="flex items-center gap-2 text-green-400">
-                                <span className="text-sm font-bold">Good Choice!</span>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Total Calories */}
-                    <div className="flex justify-end items-end gap-1 border-b border-gray-800 pb-2">
-                        <span className="text-gray-400 text-sm font-medium mb-1.5 uppercase tracking-wide">Total Calories</span>
-                        <span className="text-4xl font-bold text-white">{totalCalories}</span>
-                    </div>
-
-                    {/* HYBRID INPUT CONTROLS */}
-                    <div className="space-y-6">
-
-                        {inputMode === 'visual' ? (
-                            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
-                                {/* Segmented Control */}
-                                <div className="space-y-3">
-                                    <div className="flex justify-between text-sm font-medium text-gray-400">
-                                        <span>Small</span>
-                                        <span className="text-white">Medium (Standard)</span>
-                                        <span>Large</span>
+                                key="overview"
+                                initial={{ opacity: 0, x: -20 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                exit={{ opacity: 0, x: 20 }}
+                                className="space-y-8"
+                            >
+                                {/* Portion Selector Block */}
+                                <div className="space-y-4">
+                                    <div className="flex justify-between items-center text-gray-400 text-xs font-bold uppercase tracking-wider">
+                                        <span>Portion Multiplier</span>
+                                        {/* Toggle Between Grams/Visual */}
+                                        <button
+                                            onClick={() => setIsPrecise(!isPrecise)}
+                                            className="text-[#D0FD3E] hover:underline flex items-center gap-1"
+                                        >
+                                            {isPrecise ? "Switch to Visual" : "⚖️ Switch to Exact Grams"}
+                                        </button>
                                     </div>
-                                    <div className="bg-[#2C2C2E] p-1 rounded-2xl flex">
-                                        {[0.75, 1, 1.5].map((size) => (
+
+                                    {/* CONTROLS */}
+                                    {isPrecise ? (
+                                        // EXACT GRAMS STEPPER
+                                        <div className="flex items-center justify-between bg-[#2C2C2E] p-2 rounded-2xl animate-in fade-in slide-in-from-right-4">
                                             <button
-                                                key={size}
-                                                onClick={() => setPortionSize(size as any)}
-                                                className={`flex-1 py-4 rounded-xl text-sm font-bold transition-all ${portionSize === size ? 'bg-[#3A3A3C] text-white shadow-sm' : 'text-gray-500 hover:text-gray-300'}`}
+                                                onClick={() => setCustomGrams(Math.max(0, customGrams - 10))}
+                                                className="w-14 h-14 rounded-xl bg-black/40 flex items-center justify-center text-white hover:bg-black/60 transition-colors"
                                             >
-                                                {size}x
+                                                <Minus size={20} />
                                             </button>
+                                            <div className="text-center">
+                                                <span className="text-3xl font-bold text-white block">{Math.round(customGrams)}</span>
+                                                <span className="text-[10px] text-gray-500 uppercase tracking-wider">Grams</span>
+                                            </div>
+                                            <button
+                                                onClick={() => setCustomGrams(customGrams + 10)}
+                                                className="w-14 h-14 rounded-xl bg-[#D0FD3E] flex items-center justify-center text-black hover:bg-[#bcec30] transition-colors"
+                                            >
+                                                <Plus size={20} />
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        // VISUAL SELECTOR
+                                        <>
+                                            {unitType === 'piece' ? (
+                                                <div className="flex items-center justify-between bg-[#2C2C2E] p-2 rounded-2xl">
+                                                    <button
+                                                        onClick={() => setPieceCount(Math.max(1, pieceCount - 1))}
+                                                        className="w-14 h-14 rounded-xl bg-black/40 flex items-center justify-center text-white hover:bg-black/60 transition-colors"
+                                                    >
+                                                        <Minus size={20} />
+                                                    </button>
+                                                    <div className="text-center">
+                                                        <span className="text-3xl font-bold text-white block">{pieceCount}</span>
+                                                        <span className="text-[10px] text-gray-500 uppercase tracking-wider">Pieces</span>
+                                                    </div>
+                                                    <button
+                                                        onClick={() => setPieceCount(pieceCount + 1)}
+                                                        className="w-14 h-14 rounded-xl bg-[#D0FD3E] flex items-center justify-center text-black hover:bg-[#bcec30] transition-colors"
+                                                    >
+                                                        <Plus size={20} />
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <div className="flex gap-3">
+                                                    {[0.75, 1, 1.5].map((s) => (
+                                                        <button
+                                                            key={s}
+                                                            onClick={() => setBowlSize(s as any)}
+                                                            className={`flex-1 py-5 rounded-2xl flex flex-col items-center gap-2 border-2 transition-all ${bowlSize === s
+                                                                ? 'bg-[#D0FD3E]/10 border-[#D0FD3E] text-white'
+                                                                : 'bg-[#2C2C2E] border-transparent text-gray-500 hover:bg-[#3A3A3C]'}`}
+                                                        >
+                                                            <span className="text-2xl">{s === 0.75 ? '🥣' : s === 1 ? '🍲' : '🥘'}</span>
+                                                            <span className="text-xs font-bold">{s === 0.75 ? 'Small' : s === 1 ? 'Std' : 'Large'}</span>
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </>
+                                    )}
+                                </div>
+
+                                {/* Bread Toggle (Polished) */}
+                                {(data.hasBreadRisk || unitType === 'bowl' || unitType === 'plate') && (
+                                    <div
+                                        onClick={() => setWithBread(!withBread)}
+                                        className={`cursor-pointer border border-dashed rounded-2xl p-5 flex items-center justify-between transition-all group ${withBread ? 'border-[#D0FD3E] bg-[#D0FD3E]/5' : 'border-gray-700 hover:border-gray-500 hover:bg-[#2C2C2E]'}`}
+                                    >
+                                        <div className="flex items-center gap-4">
+                                            <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl transition-colors ${withBread ? 'bg-[#D0FD3E] text-black' : 'bg-white/10 text-white'}`}>🥖</div>
+                                            <div>
+                                                <p className={`font-bold text-sm transition-colors ${withBread ? 'text-white' : 'text-gray-300'}`}>Add Bread Side?</p>
+                                                <p className="text-[10px] text-gray-500">+150 kcal (Approx 1/4 baguette)</p>
+                                            </div>
+                                        </div>
+                                        <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors ${withBread ? 'bg-[#D0FD3E] border-[#D0FD3E]' : 'border-gray-600'}`}>
+                                            {withBread && <Check size={14} className="text-black" strokeWidth={3} />}
+                                        </div>
+                                    </div>
+                                )}
+                            </motion.div>
+                        )}
+
+                        {/* INGREDIENTS TAB */}
+                        {activeTab === 'ingredients' && (
+                            <motion.div
+                                key="ingredients"
+                                initial={{ opacity: 0, x: 20 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                exit={{ opacity: 0, x: -20 }}
+                                className="space-y-6"
+                            >
+                                {/* Prep Steps (Parsed) */}
+                                <div className="space-y-3">
+                                    <div className="flex items-center gap-2 mb-1">
+                                        <span className="text-xl">🧑‍🍳</span>
+                                        <h3 className="text-white font-bold">Preparation</h3>
+                                    </div>
+                                    <div className="bg-[#2C2C2E] rounded-2xl p-5 space-y-4">
+                                        {prepSteps.map((step, idx) => (
+                                            <div key={idx} className="flex gap-3">
+                                                <span className="text-[#D0FD3E] font-bold text-sm shrink-0 mt-0.5">{idx + 1}.</span>
+                                                <p className="text-gray-300 text-sm leading-relaxed">{step}.</p>
+                                            </div>
                                         ))}
                                     </div>
                                 </div>
 
-                                {/* Bread Toggle - Conditional */}
-                                {data.hasBreadRisk && (
-                                    <div
-                                        onClick={() => setWithBread(!withBread)}
-                                        className={`cursor-pointer border-2 rounded-2xl p-4 flex items-center justify-between transition-all ${withBread ? 'border-[#D0FD3E] bg-[#D0FD3E]/5' : 'border-transparent bg-[#2C2C2E]'}`}
-                                    >
-                                        <div className="flex items-center gap-3">
-                                            <span className="text-2xl">🥖</span>
-                                            <div>
-                                                <p className={`font-bold ${withBread ? 'text-white' : 'text-gray-400'}`}>With Bread</p>
-                                                <p className="text-xs text-gray-500">+150 kcal</p>
-                                            </div>
-                                        </div>
-                                        <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${withBread ? 'border-[#D0FD3E] bg-[#D0FD3E]' : 'border-gray-500'}`}>
-                                            {withBread && <ArrowRight size={14} className="text-black" />}
-                                        </div>
-                                    </div>
-                                )}
-
-                                {/* Switch to Scale */}
-                                <div className="flex justify-center pt-2">
-                                    <button
-                                        onClick={() => setInputMode('precise')}
-                                        className="flex items-center gap-2 text-sm text-[#D0FD3E] hover:text-[#D0FD3E]/80 transition-colors py-2 px-4 rounded-full bg-[#D0FD3E]/10"
-                                    >
-                                        <Scale size={16} />
-                                        <span>Use Kitchen Scale</span>
-                                    </button>
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-300">
-                                <div className="flex items-center justify-between">
-                                    <h3 className="text-white font-bold text-lg">Edit Ingredients</h3>
-                                    <button
-                                        onClick={() => setInputMode('visual')}
-                                        className="text-[#D0FD3E] text-sm font-bold flex items-center gap-1"
-                                    >
-                                        <Weight size={14} />
-                                        Visual Estimate
-                                    </button>
-                                </div>
-
-                                <div className="space-y-3">
+                                <div className="space-y-2">
+                                    <h3 className="text-gray-500 text-xs font-bold uppercase tracking-wider ml-1">Base Ingredients</h3>
                                     {ingredients.map((ing, i) => (
-                                        <div key={ing.name} className="flex items-center justify-between bg-[#2C2C2E] p-4 rounded-2xl">
-                                            <span className="text-white font-medium">{ing.name}</span>
-
-                                            <div className="flex items-center gap-4">
-                                                <span className="text-gray-400 text-sm tabular-nums w-10 text-right">{ing.weight}g</span>
-                                                <div className="flex items-center gap-2">
-                                                    <button
-                                                        onClick={() => updateIngredientWeight(i, -10)}
-                                                        className="w-8 h-8 rounded-full bg-black/40 flex items-center justify-center text-white hover:bg-black/60 active:scale-95 transition-all text-lg"
-                                                    >
-                                                        <Minus size={14} />
-                                                    </button>
-                                                    <button
-                                                        onClick={() => updateIngredientWeight(i, 10)}
-                                                        className="w-8 h-8 rounded-full bg-black flex items-center justify-center text-white hover:bg-black/80 active:scale-95 transition-all"
-                                                    >
-                                                        <Plus size={14} />
-                                                    </button>
-                                                </div>
-                                            </div>
+                                        <div key={i} className="flex items-center justify-between bg-[#2C2C2E] p-4 rounded-xl border border-transparent hover:border-gray-700 transition-colors">
+                                            <span className="text-white text-sm font-medium">• {ing.name}</span>
+                                            <span className="text-gray-500 text-xs font-bold">{ing.weight}g</span>
                                         </div>
                                     ))}
                                 </div>
-                            </div>
+                            </motion.div>
                         )}
-
-                    </div>
-
+                    </AnimatePresence>
                 </div>
 
-                {/* Fixed Footer Action */}
+                {/* 4. Footer Action */}
                 <div className="p-6 pt-4 bg-[#1C1C1E] border-t border-gray-800">
                     <button
-                        onClick={onClose}
-                        className="w-full h-14 bg-[#D0FD3E] rounded-full text-black font-bold text-lg hover:scale-[1.02] active:scale-[0.98] transition-transform shadow-lg shadow-[#D0FD3E]/20"
+                        onClick={handleLog}
+                        className="w-full h-14 bg-[#D0FD3E] rounded-full text-black font-bold text-lg hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-[#D0FD3E]/20 flex items-center justify-center gap-2"
                     >
-                        Add {totalCalories} kcal
+                        <span>Eat This</span>
+                        <div className="w-1 h-1 rounded-full bg-black/30" />
+                        <span className="opacity-70">{totalCalories} kcal</span>
                     </button>
+                    <p className="text-center text-[10px] text-gray-600 mt-2 font-medium">
+                        Log to your daily consumed total
+                    </p>
                 </div>
 
             </motion.div>

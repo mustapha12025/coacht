@@ -5,7 +5,7 @@ import { Plus, Flame, Check } from "lucide-react";
 import ChatOverlay from "@/components/ChatOverlay";
 import FabMenu from "@/components/FabMenu";
 import WorkoutModal from "@/components/WorkoutModal";
-import MealInsightModal, { MealData } from "@/components/MealInsightModal";
+import MealInsightModal from "@/components/MealInsightModal";
 import BottomNavBar from "@/components/BottomNavBar";
 import SmartSwapDrawer from "@/components/SmartSwapDrawer";
 import { Meal } from "@/data/meals_db";
@@ -39,7 +39,7 @@ const MEAL_SWAP_OPTIONS = {
 };
 
 // --- INSIGHT MODAL DATA ---
-const MOCK_INSIGHT_DATA: Record<string, MealData> = {
+const MOCK_INSIGHT_DATA: Record<string, any> = {
   'pasta': {
     id: 'pasta',
     name: 'Creamy Tomato Pasta',
@@ -124,7 +124,7 @@ export default function Home() {
   });
 
   // Data State for Modal
-  const [selectedMealData, setSelectedMealData] = useState<MealData | null>(null);
+  const [selectedMealData, setSelectedMealData] = useState<any>(null);
 
   // State for Nutrition Display Mode ('left' or 'eaten')
   const [nutritionView, setNutritionView] = useState<'left' | 'eaten'>('left');
@@ -185,13 +185,9 @@ export default function Home() {
   };
 
   const handleSmartSwapSelect = (meal: Meal) => {
-    // Logic to actually replace the meal in the main list would go here
-    // For now, demo just closes and alerts
-    console.log("Swapped to", meal.name);
+    // Open modal instead of logging immediately
+    setSelectedMealData(meal);
     setSwapState({ isOpen: false, mealId: null });
-    // Show toast for swap
-    setToast({ message: `Swapped to ${meal.name}`, visible: true });
-    setTimeout(() => setToast({ message: '', visible: false }), 3000);
   };
 
   const currentWorkout = WORKOUT_PLAN[currentDayIndex % WORKOUT_PLAN.length];

@@ -9,6 +9,8 @@ export interface UserProfile {
     budgetPref: 'economic' | 'open';
     dailyCalories: number;
     burnedCalories: number; // Session-based workout log
+    consumedCalories: number; // Food log
+    addBurnedToBudget: boolean;
 }
 
 // Insight Shape
@@ -22,6 +24,7 @@ interface UserContextType {
     userProfile: UserProfile;
     updateProfile: (updates: Partial<UserProfile>) => void;
     logWorkout: (calories: number) => void;
+    logFood: (calories: number) => void;
     dailyInsight: DailyInsight;
     isLoading: boolean;
 }
@@ -33,6 +36,8 @@ const DEFAULT_PROFILE: UserProfile = {
     budgetPref: 'open',
     dailyCalories: 2000,
     burnedCalories: 0,
+    consumedCalories: 0,
+    addBurnedToBudget: false,
 };
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -51,8 +56,13 @@ export function UserProvider({ children }: { children: ReactNode }) {
         if (stored) {
             try {
                 const parsed = JSON.parse(stored);
-                // Ensure burnedCalories exists if loading legacy data
-                setUserProfile({ ...DEFAULT_PROFILE, ...parsed, burnedCalories: parsed.burnedCalories || 0 });
+                // Ensure fields exist if loading legacy data
+                setUserProfile({
+                    ...DEFAULT_PROFILE,
+                    ...parsed,
+                    burnedCalories: parsed.burnedCalories || 0,
+                    consumedCalories: parsed.consumedCalories || 0
+                });
             } catch (e) {
                 console.error("Failed to parse user profile", e);
             }
@@ -78,8 +88,15 @@ export function UserProvider({ children }: { children: ReactNode }) {
         }));
     };
 
+    const logFood = (calories: number) => {
+        setUserProfile(prev => ({
+            ...prev,
+            consumedCalories: (prev.consumedCalories || 0) + calories
+        }));
+    };
+
     return (
-        <UserContext.Provider value={{ userProfile, updateProfile, logWorkout, dailyInsight, isLoading }}>
+        <UserContext.Provider value={{ userProfile, updateProfile, logWorkout, logFood, dailyInsight, isLoading }}>
             {children}
         </UserContext.Provider>
     );

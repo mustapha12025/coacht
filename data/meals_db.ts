@@ -1,3 +1,9 @@
+export interface Ingredient {
+    name: string;
+    weight: number; // in grams
+    calPer100g?: number;
+}
+
 export interface Meal {
     id: string;
     name: string;
@@ -9,8 +15,9 @@ export interface Meal {
     frequencyScore: number; // 0-100, Habitual Priority
     standardServingGrams: number;
     hasBreadRisk: boolean;
-    unitType: 'piece' | 'serving';
+    unitType: 'piece' | 'serving' | 'bowl' | 'plate';
     defaultCalPerUnit: number;
+    ingredients?: Ingredient[];
 }
 
 export const ALGERIAN_MEALS: Meal[] = [
