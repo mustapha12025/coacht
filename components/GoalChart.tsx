@@ -1,13 +1,31 @@
-export default function GoalChart() {
+interface GoalChartProps {
+    onEditGoal?: () => void;
+    currentWeight?: number;
+}
+
+export default function GoalChart({ onEditGoal, currentWeight = 68.2 }: GoalChartProps) {
+
+    // Calculate Y position based on weight (Range 60kg - 80kg)
+    // 80kg = 0% height (Top), 60kg = 100% height (Bottom)
+    const minW = 60;
+    const maxW = 80;
+    const range = maxW - minW;
+    const percentage = Math.max(0, Math.min(1, (currentWeight - minW) / range));
+    // SVG Coordinate: 0 is top, 100 is bottom. So we invert.
+    const yPos = 100 - (percentage * 100);
+
     return (
         <div className="bg-white rounded-[32px] p-6 shadow-sm border border-gray-100">
             <div className="flex justify-between items-start mb-6">
                 <h2 className="text-xl font-bold text-black">Goal Progress</h2>
-                <div className="px-3 py-1.5 bg-gray-50 rounded-full flex items-center gap-1.5 border border-gray-100">
+                <div
+                    onClick={onEditGoal}
+                    className="px-3 py-1.5 bg-gray-50 rounded-full flex items-center gap-1.5 border border-gray-100 cursor-pointer hover:bg-gray-100 transition-colors active:scale-95"
+                >
                     <span className="w-3 h-3 text-black">🏳️</span>
                     <span className="text-xs font-bold text-black">80%</span>
                     <span className="text-xs text-gray-400">of goal</span>
-                    <span className="text-xs text-gray-300">✎</span>
+                    <span className="text-xs text-gray-400">✎</span>
                 </div>
             </div>
 
@@ -33,43 +51,45 @@ export default function GoalChart() {
                     <svg className="w-full h-full overflow-visible" preserveAspectRatio="none" viewBox="0 0 100 100">
                         {/* 
                    Green Line (Past/Progress)
-                   Path roughly mimics the "upload" shape: going up, slight dip, then peak
+                   Ends at x=70, y=yPos
                 */}
                         <path
-                            d="M 0 90 Q 10 80, 20 70 T 40 85 T 60 55 T 70 30"
+                            d={`M 0 90 Q 10 80, 20 70 T 40 85 T 60 55 T 70 ${yPos}`}
                             fill="none"
                             stroke="#D0FD3E" // Neon Lime
                             strokeWidth="3"
                             strokeLinecap="round"
-                            className="shadow-sm"
+                            className="shadow-sm transition-all duration-500 ease-out"
                         />
 
                         {/* 
-                   Black Line (Projected/Recent Drop)
-                   Starts where green ends (70, 30), dips down, then curves up
+                   Black Line (Projected)
+                   Starts at x=70, y=yPos
                 */}
                         <path
-                            d="M 70 30 Q 75 50, 85 45 T 100 20"
+                            d={`M 70 ${yPos} Q 80 ${yPos + 10}, 100 20`}
                             fill="none"
                             stroke="#1C1C1E"
                             strokeWidth="3"
                             strokeLinecap="round"
+                            className="transition-all duration-500 ease-out"
                         />
 
                         {/* Intersection Dot */}
-                        <circle cx="70" cy="30" r="1.5" fill="white" stroke="#D0FD3E" strokeWidth="1" />
+                        <circle cx="70" cy={yPos} r="4" fill="white" stroke="#D0FD3E" strokeWidth="2" className="transition-all duration-500 ease-out" />
                     </svg>
 
-                    {/* Tooltip Bubble (Absolute Positioned over the peak) */}
-                    <div className="absolute top-[20%] left-[65%] bg-[#1C1C1E] text-white px-3 py-2 rounded-xl text-xs shadow-xl transform -translate-x-1/2 -translate-y-full z-10 w-24 text-center">
-                        <p className="font-bold">68.2 Kg</p>
-                        <p className="text-gray-400 text-[10px]">21 Oct 2024</p>
-                        {/* Little triangle arrow */}
+                    {/* Tooltip Bubble */}
+                    <div
+                        className="absolute left-[70%] bg-[#1C1C1E] text-white px-3 py-2 rounded-xl text-xs shadow-xl transform -translate-x-1/2 -translate-y-full z-10 w-24 text-center transition-all duration-500 ease-out"
+                        style={{ top: `${yPos}%`, marginTop: '-12px' }}
+                    >
+                        <p className="font-bold">{currentWeight} Kg</p>
+                        <p className="text-gray-400 text-[10px]">Today</p>
+                        {/* Arrow */}
                         <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 border-8 border-transparent border-t-[#1C1C1E]" />
                     </div>
 
-                    {/* Glowing Dot Effect */}
-                    <div className="absolute top-[28%] left-[68%] w-3 h-3 bg-white rounded-full border-2 border-[#D0FD3E] shadow-[0_0_10px_rgba(208,253,62,0.6)]" />
                 </div>
 
                 {/* X Axis Labels */}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import MobileLayout from "@/components/MobileLayout";
+import { UserProvider } from "@/context/UserContext";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -28,9 +29,11 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background`}
       >
-        <MobileLayout>
-          {children}
-        </MobileLayout>
+        <UserProvider>
+          <MobileLayout>
+            {children}
+          </MobileLayout>
+        </UserProvider>
       </body>
     </html>
   );

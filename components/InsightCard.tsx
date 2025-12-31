@@ -7,7 +7,7 @@ export default function InsightCard() {
                 <Lightbulb size={20} className="text-[#D0FD3E]" />
             </div>
             <p className="text-white/90 text-[15px] font-medium leading-normal">
-                I reduced your sugar today because of yesterday's intake.
+                Let's stick to low sugar tonight for a better tomorrow! 🌿
             </p>
         </div>
     );
